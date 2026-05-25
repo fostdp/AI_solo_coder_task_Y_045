@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>晨昏线移动与温度变化模拟</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            color: #fff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5em;
+            text-shadow: 0 0 20px rgba(100, 200, 255, 0.5);
+        }
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 400px;
+            gap: 20px;
+        }
+        .canvas-container {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        #earthCanvas {
+            width: 100%;
+            border-radius: 10px;
+            background: #000;
+        }
+        .controls {
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+        }
+        .control-group {
+            margin-bottom: 25px;
+        }
+        .control-group label {
+            display: block;
+            margin-bottom: 10px;
+            font-size: 1.1em;
+            font-weight: 500;
+        }
+        .control-group input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: linear-gradient(90deg, #4a90d9, #50c878);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        .control-group input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #fff;
+            cursor: pointer;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+        }
+        .season-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .season-btn {
+            padding: 12px 8px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            background: rgba(255, 255, 255, 0.1);
+            color: #fff;
+        }
+        .season-btn:hover {
+            transform: translateY(-2px);
+        }
+        .season-btn.active {
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+        .season-btn.spring { background: linear-gradient(135deg, #a8e6cf, #88d8b0); }
+        .season-btn.summer { background: linear-gradient(135deg, #ffd93d, #ff6b6b); }
+        .season-btn.autumn { background: linear-gradient(135deg, #f39c12, #e74c3c); }
+        .season-btn.winter { background: linear-gradient(135deg, #74b9ff, #0984e3); }
+        .info-panel {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+        .info-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .info-item:last-child {
+            border-bottom: none;
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+        .info-label {
+            color: rgba(255, 255, 255, 0.7);
+        }
+        .info-value {
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+        .time-display {
+            text-align: center;
+            font-size: 2em;
+            font-weight: bold;
+            margin: 20px 0;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+        .animation-controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .anim-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1em;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+        .anim-btn.play {
+            background: linear-gradient(135deg, #00b894, #00cec9);
+            color: white;
+        }
+        .anim-btn.reset {
+            background: linear-gradient(135deg, #fd79a8, #e84393);
+            color: white;
+        }
+        .anim-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+        .speed-control {
+            margin-top: 15px;
+        }
+        .temp-chart {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.2);
+            border-radius: 10px;
+        }
+        #tempCanvas {
+            width: 100%;
+            height: 150px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🌍 晨昏线移动与温度变化模拟</h1>
+        <div class="main-content">
+            <div class="canvas-container">
+                <canvas id="earthCanvas" width="900" height="600"></canvas>
+            </div>
+            <div class="controls">
+                <div class="control-group">
+                    <label>纬度: <span id="latValue">30</span>°</label>
+                    <input type="range" id="latitude" min="-90" max="90" value="30">
+                </div>
+                <div class="control-group">
+                    <label>季节</label>
+                    <div class="season-buttons">
+                        <button class="season-btn spring" data-season="spring">春季</button>
+                        <button class="season-btn summer active" data-season="summer">夏季</button>
+                        <button class="season-btn autumn" data-season="autumn">秋季</button>
+                        <button class="season-btn winter" data-season="winter">冬季</button>
+                    </div>
+                </div>
+                <div class="time-display" id="timeDisplay">12:00</div>
+                <div class="animation-controls">
+                    <button class="anim-btn play" id="playBtn">▶ 播放</button>
+                    <button class="anim-btn reset" id="resetBtn">↺ 重置</button>
+                </div>
+                <div class="control-group speed-control">
+                    <label>动画速度: <span id="speedValue">1</span>x</label>
+                    <input type="range" id="speed" min="0.1" max="5" step="0.1" value="1">
+                </div>
+                <div class="info-panel">
+                    <div class="info-item">
+                        <span class="info-label">日照时长</span>
+                        <span class="info-value" id="dayLength">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">最大太阳高度角</span>
+                        <span class="info-value" id="maxSunAngle">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">当前温度</span>
+                        <span class="info-value" id="currentTemp">--</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">当前太阳高度角</span>
+                        <span class="info-value" id="currentSunAngle">--</span>
+                    </div>
+                </div>
+                <div class="temp-chart">
+                    <label>24小时温度曲线</label>
+                    <canvas id="tempCanvas" width="350" height="150"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+    <script src="app.js"></script>
+</body>
+</html>
